@@ -1,24 +1,43 @@
 
+import { db } from '../db';
+import { postsTable } from '../db/schema';
 import { type GeneratePostContentInput, type Post } from '../schema';
+import { eq } from 'drizzle-orm';
 
 export const generatePostContent = async (input: GeneratePostContentInput): Promise<Post> => {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is using AI to generate creative content and design
-  // suggestions based on the post context, brand information, and user preferences.
-  // This should update the post status to 'generated' and store the AI-generated content.
-  return Promise.resolve({
-    id: input.post_id,
-    user_id: 1, // Placeholder
-    brand_id: 1, // Placeholder
-    title: 'Generated Post',
-    context: 'Post context',
-    platform: 'instagram',
-    post_type: 'image',
-    status: 'generated',
-    ai_prompt: input.ai_prompt || null,
-    generated_content: 'AI generated content placeholder',
-    design_data: input.design_preferences || null,
-    created_at: new Date(),
-    updated_at: new Date()
-  } as Post);
+  try {
+    // First, verify the post exists
+    const existingPosts = await db.select()
+      .from(postsTable)
+      .where(eq(postsTable.id, input.post_id))
+      .execute();
+
+    if (existingPosts.length === 0) {
+      throw new Error(`Post with id ${input.post_id} not found`);
+    }
+
+    const existingPost = existingPosts[0];
+
+    // Generate AI content based on the post context and brand
+    // This is a simplified implementation - in a real app, this would call an AI service
+    const generatedContent = `Generated content for: ${existingPost.title}. Context: ${existingPost.context}`;
+
+    // Update the post with generated content and change status to 'generated'
+    const result = await db.update(postsTable)
+      .set({
+        ai_prompt: input.ai_prompt || null,
+        generated_content: generatedContent,
+        design_data: input.design_preferences || null,
+        status: 'generated',
+        updated_at: new Date()
+      })
+      .where(eq(postsTable.id, input.post_id))
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Post content generation failed:', error);
+    throw error;
+  }
 };

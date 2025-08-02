@@ -1,7 +1,19 @@
 
+import { db } from '../db';
+import { postsTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
+
 export const deletePost = async (postId: number): Promise<boolean> => {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is deleting a post and all its associated assets
-  // from the database. Returns true if successful, false otherwise.
-  return Promise.resolve(true);
+  try {
+    // Delete the post (cascade will handle associated assets)
+    const result = await db.delete(postsTable)
+      .where(eq(postsTable.id, postId))
+      .execute();
+
+    // Return true if a row was deleted, false otherwise
+    return (result.rowCount ?? 0) > 0;
+  } catch (error) {
+    console.error('Post deletion failed:', error);
+    throw error;
+  }
 };

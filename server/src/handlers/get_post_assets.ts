@@ -1,9 +1,21 @@
 
+import { db } from '../db';
+import { postAssetsTable } from '../db/schema';
 import { type PostAsset } from '../schema';
+import { eq, asc } from 'drizzle-orm';
 
 export const getPostAssets = async (postId: number): Promise<PostAsset[]> => {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is fetching all assets (images, carousel slides)
-  // associated with a specific post, ordered by their index.
-  return Promise.resolve([]);
+  try {
+    // Query post assets ordered by their index
+    const results = await db.select()
+      .from(postAssetsTable)
+      .where(eq(postAssetsTable.post_id, postId))
+      .orderBy(asc(postAssetsTable.order_index))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to get post assets:', error);
+    throw error;
+  }
 };
